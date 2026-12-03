@@ -15,6 +15,7 @@ proxmox_hosted:
         git:
         certs:
         nextcloud:
+        3dp:
 development:
   hosts:
     alpha:

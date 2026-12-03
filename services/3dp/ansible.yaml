@@ -1,0 +1,92 @@
+- name: Desired state configuration for '3dp'
+  hosts: 3dp
+  tasks:
+    - name: Install tools from Debian
+      become: true
+      ansible.builtin.apt:
+        update_cache: true
+        install_recommends: false
+        name:
+          - lighttpd
+          - unzip
+        state: present
+
+    - name: "Create local cache directory for archive files"
+      ansible.builtin.file:
+        path: "{{ download.cache_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: "Download Fluidd archive to cache"
+      ansible.builtin.get_url:
+        url: "https://github.com/fluidd-core/fluidd/releases/download/v{{ fluidd.version }}/fluidd.zip"
+        dest: "{{ download.cache_dir }}/fluidd-{{ fluidd.version }}.zip"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: "Create local directory for Fluidd files"
+      ansible.builtin.file:
+        path: "{{ fluidd.install_dir }}"
+        state: directory
+        owner: "{{ httpd.user }}"
+        group: "{{ httpd.group }}"
+        mode: "0755"
+
+    - name: "Unpack Fluidd archive"
+      ansible.builtin.unarchive:
+        src: "{{ download.cache_dir }}/fluidd-{{ fluidd.version }}.zip"
+        remote_src: true
+        dest: "{{ fluidd.install_dir }}"
+        owner: "{{ httpd.user }}"
+        group: "{{ httpd.group }}"
+      notify: Restart lighttpd
+
+    - name: "Read Fluidd config file"
+      ansible.builtin.slurp:
+        src: "{{ fluidd.install_dir }}/config.json"
+      register: fluidd_config_raw
+
+    - name: "Parse Fluidd config JSON"
+      ansible.builtin.set_fact:
+        fluidd_config_data: "{{ fluidd_config_raw.content | b64decode | from_json }}"
+
+    - name: "Update Fluidd config entries"
+      ansible.utils.update_fact:
+        updates:
+          - path: fluidd_config_data.endpoints[0]
+            value: "http://{{ fluidd._3dprint_ip }}:7125"
+      register: fluidd_config_updated
+
+    - name: "Write updated Fluidd config back to file"
+      ansible.builtin.copy:
+        content: "{{ fluidd_config_updated.fluidd_config_data | to_nice_json(indent=2) }}"
+        dest: "{{ fluidd.install_dir }}/config.json"
+
+    - name: Summarize services
+      ansible.builtin.import_role:
+        name: service.summary
+
+  handlers:
+    - name: Restart lighttpd
+      ansible.builtin.systemd_service:
+        name: lighttpd
+        state: restarted
+
+  vars:
+    download:
+      cache_dir: /var/local/cache
+
+    fluidd:
+      version: 1.38.1
+      install_dir: /var/www/html/fluidd
+      _3dprint_ip: 10.1.1.76
+
+    httpd:
+      user: www-data
+      group: www-data
+
+    services:
+      - name: Fluidd
+        desc: "3D printer management interface"
+        url: "http://{{ ansible_fqdn }}/fluidd/"
