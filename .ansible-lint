@@ -6,3 +6,6 @@ profile: production
 skip_list:
   - name[template]
   - role-name
+exclude_paths:
+  - services/*/summary/services.yaml
+  - services/*/conf/

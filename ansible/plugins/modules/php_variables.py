@@ -28,7 +28,7 @@ EXAMPLES = """
       - "$var"
       - "$val"
   register: php
-  
+
 - name: Display results
   ansible.builtin.debug:
     msg: "Results: {{ php.variables.var }} = {{ php.variables.val }}"

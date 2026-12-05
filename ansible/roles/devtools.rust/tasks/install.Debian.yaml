@@ -36,6 +36,10 @@
   environment:
     RUSTUP_HOME: "{{ rustup_dir }}"
     CARGO_HOME: "{{ cargo_dir }}"
+  register: rustup_update_result
+  changed_when: >
+    'updated' in rustup_update_result.stdout or
+    'installed' in rustup_update_result.stdout
 
 - name: Install all targets of Rust environment
   ansible.builtin.command:

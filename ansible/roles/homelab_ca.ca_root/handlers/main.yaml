@@ -1,0 +1,6 @@
+- name: Reconfigure 'ca-certificates' on Debian
+  become: true
+  ansible.builtin.command:
+    cmd: "/usr/sbin/update-ca-certificates"
+  when: ansible_distribution == "Debian"
+  changed_when: true

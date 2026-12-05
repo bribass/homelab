@@ -6,8 +6,4 @@
     group: root
     mode: '0644'
   when: ansible_distribution == "Debian"
-
-- name: Reconfigure 'ca-certificates' on Debian
-  become: yes
-  command: "/usr/sbin/update-ca-certificates"
-  when: ansible_distribution == "Debian"
+  notify: Reconfigure 'ca-certificates' on Debian

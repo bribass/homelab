@@ -6,6 +6,8 @@
     - ansible_distribution_major_version == "12"
 
 - name: Verify LXC configuration is correct
+  when: "'proxmox_lxc' in group_names"
+  delegate_to: localhost
   block:
     - name: "Verify LXC configuration is correct : Read LXC configuration"
       ansible.builtin.slurp:
@@ -19,8 +21,6 @@
         'lxc.mount.entry: ' not in (lxc_config.content | b64decode) or
         'lxc.idmap: u ' not in (lxc_config.content | b64decode) or
         'lxc.idmap: g ' not in (lxc_config.content | b64decode)
-  when: "'proxmox_lxc' in group_names"
-  delegate_to: localhost
 
 - name: Install Podman from Debian
   become: true
