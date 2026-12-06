@@ -1,0 +1,19 @@
+version: 1
+
+dn: cn=garage,ou=Service Accounts,dc=h,dc=bbassett,dc=net
+changetype: add
+objectClass: top
+objectClass: nsPerson
+objectClass: nsAccount
+objectClass: nsOrgPerson
+objectClass: posixAccount
+cn: garage
+displayName: Garage S3
+gidNumber: 900
+homeDirectory: /var/lib/garage
+loginShell: /bin/bash
+uid: garage
+uidNumber: 905
+userPassword:: {{ passwd.s3.garage_user | b64encode }}
+passwordGraceUserTime: 0
+dsEntryDN: cn=garage,ou=Service Accounts,dc=h,dc=bbassett,dc=net

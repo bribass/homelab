@@ -1,0 +1,23 @@
+[Unit]
+Description=Garage S3-style object storage
+
+[Service]
+User=garage
+Group=service
+ExecStart=/usr/local/bin/garage server
+Environment=RUST_LOG=garage=info
+Environment=RUST_BACKTRACE=1
+
+# Hardening
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/garage
+
+LimitNOFILE=42000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

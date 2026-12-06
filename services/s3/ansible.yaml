@@ -1,0 +1,67 @@
+- name: Desired state configuration for 's3'
+  hosts: s3
+  tasks:
+    - name: Configure system for LDAP authentication
+      ansible.builtin.import_role:
+        name: auth.ldap
+
+    - name: Download binary from Garage
+      ansible.builtin.get_url:
+        url: "https://garagehq.deuxfleurs.fr/_releases/v{{ garage.version }}/x86_64-unknown-linux-musl/garage"
+        dest: /usr/local/bin/garage
+        owner: root
+        group: root
+        mode: '0755'
+      notify: Restart Garage
+
+    - name: Create required directory structure for Garage
+      ansible.builtin.file:
+        path: "{{ garage.root_dir }}/{{ item }}"
+        owner: garage
+        group: service
+        mode: '0750'
+        state: directory
+      loop:
+        - ""
+        - data
+        - meta
+
+    - name: Configure Garage
+      ansible.builtin.template:
+        src: conf/garage.toml.j2
+        dest: /etc/garage.toml
+        owner: garage
+        group: service
+        mode: '0640'
+      notify: Restart Garage
+
+    - name: Register SystemD service for Garage
+      ansible.builtin.import_role:
+        name: systemd.service
+      vars:
+        service_name: garage
+      notify: Restart Garage
+
+    - name: Summarize services
+      ansible.builtin.import_role:
+        name: service.summary
+
+  handlers:
+    - name: Restart Garage
+      ansible.builtin.systemd_service:
+        name: garage
+        state: restarted
+
+  vars:
+    garage:
+      version: 2.6.0
+      root_dir: /var/lib/garage
+
+    services:
+      - name: Garage S3
+        desc: "S3-compatible object storage"
+        url: "http://{{ ansible_fqdn }}:3900"
+
+      - name: Garage Web Admin
+        desc: "Web admin console for Garage S3 storage"
+        url: "http://{{ ansible_fqdn }}:3903"
